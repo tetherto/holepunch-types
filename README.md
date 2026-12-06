@@ -47,8 +47,8 @@ import Hyperdrive from 'hyperdrive'
 `corestore` `hyperbee` `hyperblobs` `hyperconf` `hypercore`
 `hypercore-blob-server` `hypercore-crypto` `hypercore-id-encoding`
 `hypercore-storage` `hyperdb` `hyperdht` `hyperdispatch` `hyperdrive`
-`hyperschema-regen` `hyperswarm` `keet-identity-key` `localdrive`
-`pear-interface` `process-top` `protomux` `protomux-wakeup` `rache`
+`hyperschema-regen` `hyperswarm` `hyperswarm-secret-stream` `keet-identity-key`
+`localdrive` `pear-interface` `process-top` `protomux` `protomux-wakeup` `rache`
 `ready-guard` `rocksdb-native` `safety-catch` `scope-lock` `sodium-universal`
 `suspendify` `test-tmp` `watch-drive` `which-runtime` `z32`
 

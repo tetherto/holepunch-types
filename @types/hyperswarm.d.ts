@@ -84,6 +84,10 @@ declare module 'hyperswarm' {
     }
     join(topic: Buffer, opts?: { readonly server?: boolean; readonly client?: boolean }): SwarmTopic
     leave(topic: Buffer): Promise<void>
+    // Wait for every pending DHT announce and queued peer connection across all
+    // joined topics. Heavyweight; not topic-specific. Resolves once the swarm is
+    // idle (already-flushed swarms resolve immediately).
+    flush(): Promise<void>
     topics(): IterableIterator<PeerDiscovery>
     status(topic: Buffer): PeerDiscovery | null
     suspend(opts?: { readonly log?: (msg: string) => void }): Promise<void>
