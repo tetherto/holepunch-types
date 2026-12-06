@@ -1,4 +1,5 @@
 declare module 'hypercore' {
+  import type { Duplex } from 'node:stream'
   import ReadyResource from 'ready-resource'
   import { Connection } from 'hyperswarm'
 
@@ -18,7 +19,9 @@ declare module 'hypercore' {
     encodeBatch?: (batch: any) => any
     /** Public key and secret key as a key pair */
     keyPair?: KeyPair
-    /** Encryption key to enable block encryption */
+    /** Block encryption: a raw key buffer, `{ key }`, or a custom encryption provider */
+    encryption?: Uint8Array | EncryptionOptions | HypercoreEncryption
+    /** @deprecated use `encryption: { key }` */
     encryptionKey?: Uint8Array
     /** Hook called if gets are waiting for download */
     onwait?: () => void
@@ -26,6 +29,21 @@ declare module 'hypercore' {
     timeout?: number
     /** Disable appends and truncates */
     writable?: boolean
+  }
+
+  /** The `{ key }` form of the `encryption` constructor option */
+  interface EncryptionOptions {
+    /** Block encryption key */
+    key: Uint8Array
+    /** Treat `key` as an already derived block key rather than a root key */
+    block?: boolean
+  }
+
+  /** A custom encryption provider (the `hypercore-encryption` interface) */
+  interface HypercoreEncryption {
+    padding(core: unknown, index: number): number
+    encrypt(index: number, block: Buffer, fork: number, core: unknown): void | Promise<void>
+    decrypt(index: number, block: Buffer, core: unknown): void | Promise<void>
   }
 
   interface GetOptions {
@@ -142,6 +160,8 @@ declare module 'hypercore' {
     readonly padding: number
     /** Public and secret key pair */
     readonly keyPair: KeyPair
+    /** Peers this core is replicating with; empty until the core is ready */
+    readonly peers: ReadonlyArray<HypercorePeer>
 
     constructor(
       storage: string | ((filename: string) => any),
@@ -215,17 +235,17 @@ declare module 'hypercore' {
     /** Emitted when the core has been truncated */
     on(event: 'truncate', listener: (ancestors: any, forkId: number) => void): this
     /** Emitted when a new peer connection is established */
-    on(event: 'peer-add', listener: (peer: any) => void): this
+    on(event: 'peer-add', listener: (peer: HypercorePeer) => void): this
     /** Emitted when a peer connection is closed */
-    on(event: 'peer-remove', listener: (peer: any) => void): this
+    on(event: 'peer-remove', listener: (peer: HypercorePeer) => void): this
     on(event: string, listener: (...args: any[]) => void): this
 
     emit(event: 'ready'): boolean
     emit(event: 'close'): boolean
     emit(event: 'append'): boolean
     emit(event: 'truncate', ancestors: any, forkId: number): boolean
-    emit(event: 'peer-add', peer: any): boolean
-    emit(event: 'peer-remove', peer: any): boolean
+    emit(event: 'peer-add', peer: HypercorePeer): boolean
+    emit(event: 'peer-remove', peer: HypercorePeer): boolean
     emit(event: string, ...args: any[]): boolean
   }
 
@@ -234,6 +254,33 @@ declare module 'hypercore' {
     publicKey: Uint8Array
     /** Secret key for signing updates */
     secretKey: Uint8Array
+  }
+
+  /** A live replication peer of a Hypercore */
+  interface HypercorePeer {
+    /** Noise public key of the remote peer */
+    remotePublicKey: Buffer
+    /** The peer's advertised core length (0 while its fork differs or before its first sync) */
+    remoteLength: number
+    /** Length of the peer's contiguous block range */
+    remoteContiguousLength: number
+    /** The peer's fork ID */
+    remoteFork: number
+    /** Whether the peer's channel is fully open */
+    remoteOpened: boolean
+    /** Whether the peer can upgrade us to a newer fork */
+    remoteCanUpgrade: boolean
+    remoteUploading: boolean
+    remoteDownloading: boolean
+    remoteSynced: boolean
+    remoteHasManifest: boolean
+    remoteAllowPush: boolean
+    paused: boolean
+    removed: boolean
+    /** Per-peer wire statistics */
+    stats: Record<string, unknown>
+    /** The Noise stream carrying this peer's replication */
+    stream: Duplex
   }
 
   export = Hypercore

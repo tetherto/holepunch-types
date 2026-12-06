@@ -28,6 +28,7 @@
 /// <reference path="./hyperdispatch.d.ts" />
 /// <reference path="./hyperdrive.d.ts" />
 /// <reference path="./hyperschema-regen.d.ts" />
+/// <reference path="./hyperswarm-secret-stream.d.ts" />
 /// <reference path="./hyperswarm.d.ts" />
 /// <reference path="./keet-identity-key.d.ts" />
 /// <reference path="./localdrive.d.ts" />

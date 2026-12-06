@@ -3,26 +3,58 @@ declare module 'protomux' {
   // stream (streamx, bare-sidecar's IPC, node:stream).
   export type MuxStream = unknown
 
-  export interface ChannelOpts {
+  export interface ChannelOpts<T = unknown> {
     protocol: string
     id?: Buffer
-    onopen?: () => void
-    onclose?: () => void
+    // Optional encoding for a handshake exchanged when the channel is opened.
+    // Both sides encode their own value and receive the remote's decoded value.
+    handshake?: import('compact-encoding').Codec<T> | null
+    // Message types registered up front; same as calling `addMessage` per entry.
+    messages?: ReadonlyArray<MessageOpts<unknown> | null>
+    // Called when the remote side opens this channel (or we open it and the
+    // remote accepts). Errors are caught and forwarded to `stream.destroy`.
+    onopen?: (handshake: T, channel: Channel<T>) => void
+    // Called when the channel closes. `isRemote` is true when the remote side
+    // closed or rejected it. Errors are caught and forwarded to `stream.destroy`.
+    onclose?: (isRemote: boolean, channel: Channel<T>) => void
+    // Called after `onclose` once all pending message handlers have resolved.
+    ondestroy?: (channel: Channel<T>) => void
+    // Reject a second channel for the same protocol and id (default true).
+    // Set false to queue sessions instead.
+    unique?: boolean
+    userData?: unknown
   }
 
   export interface MessageOpts<T> {
     encoding: import('compact-encoding').Codec<T>
-    onmessage: (data: T) => void
+    onmessage?: (data: T) => void
+    // Auto-batch sends from onmessage handlers; defaults to true.
+    autoBatch?: boolean
   }
 
   export interface Message<T> {
+    readonly type: number
+    readonly encoding: import('compact-encoding').Codec<T>
+    onmessage: (data: T) => void
     send(data: T): void
   }
 
-  export interface Channel {
-    open(): void
+  export interface Channel<T = unknown> {
+    readonly protocol: string
+    readonly id: Buffer | null
+    readonly userData: unknown
+    // The remote side's decoded handshake; null when the channel has no
+    // handshake encoding (or before the channel opens).
+    readonly handshake: T | null
+    readonly opened: boolean
+    readonly closed: boolean
+    readonly destroyed: boolean
+    // Open the channel, sending `handshake` if the channel has an encoding.
+    open(handshake?: T): void
     close(): void
-    addMessage<T>(opts: MessageOpts<T>): Message<T>
+    addMessage<M>(opts: MessageOpts<M> | null): Message<M>
+    cork(): void
+    uncork(): void
   }
 
   export default class Protomux {
@@ -31,7 +63,7 @@ declare module 'protomux' {
       once(event: 'close', listener: () => void): unknown
       off(event: 'close', listener: () => void): unknown
     }
-    createChannel(opts: ChannelOpts): Channel | null
+    createChannel<T = unknown>(opts: ChannelOpts<T>): Channel<T> | null
     pair(opts: { readonly protocol: string; readonly id?: Buffer | null }, notify: () => void): void
     unpair(opts: { readonly protocol: string; readonly id?: Buffer | null }): void
   }
